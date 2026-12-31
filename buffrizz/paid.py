@@ -16,7 +16,9 @@ RUNNER = Path(__file__).resolve().parent / "paid_runner.mjs"
 
 def _get_secret(name: str) -> str | None:
     try:
-        from agent.secret_scope import get_secret
+        from . import hermes_adapter
+
+        get_secret = hermes_adapter.services().secrets.get
     except ImportError as exc:
         raise Problem(
             "secret_scope_unavailable",

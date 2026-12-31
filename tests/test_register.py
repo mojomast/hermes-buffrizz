@@ -39,12 +39,16 @@ def test_register_tools_skill_and_hook():
     yaml = YAML(typ="safe")
     yaml.allow_duplicate_keys = False
     manifest = yaml.load((ROOT / "plugin.yaml").read_text())
-    ctx = FakeCtx()
-    load_register().register(ctx)
-    assert list(ctx.tools) == list(manifest["provides_tools"]) == TOOL_NAMES
-    assert "buffrizz" in ctx.skills
-    assert (ctx.skills["buffrizz"]).is_file()
-    hook = ctx.hooks["post_tool_call"]
-    hook(tool_name="buffrizz_status", unexpected_future_field=True)
+    from hermes_sdk.testing import FakeServices, TestHost
+
+    module = load_register()
+    assert not hasattr(module, "register")
+    with TestHost(module.plugin, services=FakeServices()) as host:
+        host.fire_hook("post_tool_call", {"tool_name": "buffrizz_status", "args": {}, "result": "{}", "unexpected_future_field": True})
+    tools = {t.name: t for t in module.plugin.tools}
+    skills = {e.name: ROOT / e.path for e in module.plugin.extensions if hasattr(e, "path")}
+    assert sorted(tools) == sorted(manifest["provides_tools"]) == sorted(TOOL_NAMES)
+    assert "buffrizz" in skills
+    assert skills["buffrizz"].is_file()
     # Handlers always exist and are callable; live JSON envelopes are covered in test_jobs.
-    assert all(callable(rec["handler"]) for rec in ctx.tools.values())
+    assert all(callable(t.function) for t in tools.values())

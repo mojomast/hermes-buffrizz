@@ -9,15 +9,25 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 
-def register(ctx) -> None:
-    skills = _HERE / "skills"
-    if skills.is_dir() and hasattr(ctx, "register_skill"):
-        for child in sorted(p for p in skills.iterdir() if p.is_dir()):
-            skill_md = child / "SKILL.md"
-            if skill_md.is_file():
-                ctx.register_skill(child.name, skill_md)
-    from buffrizz.tools import bind_tool_result, register_tools
+from hermes_sdk import HookContext, Plugin, tool
 
-    if hasattr(ctx, "register_hook"):
-        ctx.register_hook("post_tool_call", bind_tool_result)
-    register_tools(ctx)
+from buffrizz import hermes_adapter as _sdk
+from buffrizz.tools import bind_tool_result, register_tools
+
+plugin = Plugin()
+_sdk.activate(plugin)
+_sdk.register_skills(plugin, _HERE)
+
+
+@plugin.on(tool.finished)
+def buffrizz_tool_finished(ctx: HookContext, event):
+    with _sdk.bind(ctx.services):
+        bind_tool_result(**_sdk.event_payload(event))
+
+
+class _Declarations:
+    def register_tool(self, **kwargs):
+        _sdk.add_tool(plugin, **kwargs)
+
+
+register_tools(_Declarations())

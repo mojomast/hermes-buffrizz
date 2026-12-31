@@ -133,3 +133,7 @@ def jobs(session: str = ""):
     if session:
         q += f"&session={__import__('urllib.parse').quote(session)}"
     return envelope(_call, "GET", q)
+
+_sdk = __import__(_name + ".hermes_adapter", fromlist=["dashboard_backend"])
+dashboard_backend = _sdk.dashboard_backend(router)
+del router
