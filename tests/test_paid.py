@@ -30,20 +30,16 @@ def test_paid_run_does_not_read_process_env(plugin_env, monkeypatch):
     def boom(name):
         raise RuntimeError("secret scope missing")
 
-    # Simulate Hermes secret scope present but empty (no fallback to os.environ).
-    class FakeScope:
-        def get_secret(self, name, default=None):
-            return default
+    # Simulate SDK services present but with no CODEBUFF_API_KEY (no fallback to os.environ).
+    from buffrizz import hermes_adapter
+    from hermes_sdk.testing import FakeServices
 
-    # get_secret import: patch paid._get_secret via a dummy module
-    import types, sys
-    scope = types.ModuleType("agent.secret_scope")
-    def get_secret(name, default=None):
-        return default
-    scope.get_secret = get_secret
-    sys.modules["agent"] = types.ModuleType("agent")
-    sys.modules["agent.secret_scope"] = scope
-    raw = handle_job({"op": "paid_run", "prompt": "do stuff", "cwd": str(plugin_env["repo"])})
+    fake = FakeServices(secrets={})
+    try:
+        with hermes_adapter.bind(fake.to_services()):
+            raw = handle_job({"op": "paid_run", "prompt": "do stuff", "cwd": str(plugin_env["repo"])})
+    finally:
+        fake.dispose()
     body = json.loads(raw)
     assert body["ok"] is False
     assert body["code"] == "key_missing"

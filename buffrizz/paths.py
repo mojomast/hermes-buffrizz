@@ -63,9 +63,9 @@ def data_dir() -> Path:
     if _TEST_DATA_DIR is not None:
         root = _TEST_DATA_DIR
     else:
-        from plugins.plugin_storage import plugin_data_dir
+        from .hermes_adapter import data_dir as sdk_data_dir
 
-        root = plugin_data_dir(PLUGIN_ID)
+        root = sdk_data_dir()
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     return root
@@ -125,15 +125,13 @@ def load_hermes_settings() -> dict[str, Any]:
         return {**file_settings, **_TEST_SETTINGS}
     hermes: dict[str, Any] = {}
     try:
-        from hermes_cli.config import load_config_readonly
+        from . import hermes_adapter
 
-        cfg = load_config_readonly() or {}
-        plugins = cfg.get("plugins") if isinstance(cfg, dict) else None
-        entries = plugins.get("entries") if isinstance(plugins, dict) else None
-        entry = entries.get(PLUGIN_ID) if isinstance(entries, dict) else None
-        settings = entry.get("settings") if isinstance(entry, dict) else None
-        if isinstance(settings, dict):
-            hermes = dict(settings)
+        settings = hermes_adapter.services().settings
+        for key in dict.fromkeys(("allowlist_roots", "idle_seconds", "job_timeout_seconds", "paid_unattended", *file_settings)):
+            value = settings.get(key, None)
+            if value is not None:
+                hermes[key] = value
     except Exception:
         hermes = {}
     merged = {**file_settings, **hermes}

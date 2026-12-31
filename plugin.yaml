@@ -1,7 +1,7 @@
 manifest_version: 2
 api_version: 1
 name: buffrizz
-version: "0.1.0"
+version: "0.2.0"
 description: >-
   Pair with your Hermes agent in the official Freebuff CLI inside a Hermes pane,
   and queue coding tasks for it. The official `freebuff` binary runs in a plugin-owned
@@ -18,13 +18,13 @@ description: >-
 author: mojomast
 license: MIT
 homepage: https://github.com/mojomast/hermes-buffrizz
-requires_hermes: ">=0.23.0"
+requires_hermes: ">=1.1.0"
 platforms: [linux, macos]
 tags: [freebuff, codebuff, coding, pane]
 provides_tools:
-  - buffrizz_status
   - buffrizz_connect
   - buffrizz_job
+  - buffrizz_status
 provides_hooks:
   - post_tool_call
 provides_middleware: []
